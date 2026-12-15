@@ -81,6 +81,7 @@ interface SiteVisitRow {
   status: string;
   leadName: string;
   leadPhone: string;
+  assignedAgentId?: string | null;
   agentName: string;
   propertyTitle: string;
 }
@@ -346,6 +347,8 @@ export function UnifiedPortalClient({
 
   // Admin Site Visit Slot Booking Modal & Calendar Filter & Edit Modal
   const [selectedCalendarDate, setSelectedCalendarDate] = useState<string | null>(null);
+  const [calendarAgentFilter, setCalendarAgentFilter] = useState<string>("all");
+  const [visitStatusFilter, setVisitStatusFilter] = useState<"all" | "scheduled" | "completed" | "cancelled">("all");
   const [bookSlotModal, setBookSlotModal] = useState(false);
   const [editingVisit, setEditingVisit] = useState<SiteVisitRow | null>(null);
   const [editVisitForm, setEditVisitForm] = useState({
@@ -1565,26 +1568,120 @@ export function UnifiedPortalClient({
           )}
 
           {/* TAB 4: SITE VISIT REQUESTS + CALENDAR */}
-          {activeTab === "visits" && (
+          {activeTab === "visits" && (() => {
+            const roleScopedVisits =
+              user.role === "super_admin"
+                ? calendarAgentFilter === "all"
+                  ? visitsList
+                  : visitsList.filter((v) => v.assignedAgentId === calendarAgentFilter)
+                : visitsList.filter((v) => !v.assignedAgentId || v.assignedAgentId === user.id);
+
+            const upcomingTotal = roleScopedVisits.filter((v) => v.status === "scheduled").length;
+            const completedTotal = roleScopedVisits.filter((v) => v.status === "completed").length;
+            const cancelledTotal = roleScopedVisits.filter((v) => v.status === "cancelled").length;
+
+            const filteredVisits = roleScopedVisits.filter((v) => {
+              if (selectedCalendarDate && !v.visitDate.includes(selectedCalendarDate)) return false;
+              if (visitStatusFilter !== "all" && v.status !== visitStatusFilter) return false;
+              return true;
+            });
+
+            return (
             <div className="space-y-4">
               {/* 14-Day Interactive Site Visit Availability Calendar */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+                <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <h2 className="text-base font-bold text-slate-900">
-                      Site Visit Availability Calendar (Next 14 Days)
-                    </h2>
-                    <p className="text-xs text-slate-500">
-                      Click any date to inspect scheduled client visits and see open slots.
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-base font-bold text-slate-900">
+                        Site Visit Availability Calendar (Next 14 Days)
+                      </h2>
+                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-700">
+                        {user.role === "super_admin" ? "All Agents' Visits" : `My Visits (${user.name})`}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      Click any date to inspect scheduled &amp; completed visits.
                     </p>
                   </div>
-                  {selectedCalendarDate && (
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {user.role === "super_admin" && (
+                      <select
+                        value={calendarAgentFilter}
+                        onChange={(e) => setCalendarAgentFilter(e.target.value)}
+                        className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800"
+                      >
+                        <option value="all">All Sales Agents</option>
+                        {salesAgents.map((a) => (
+                          <option key={a.id} value={a.id}>
+                            {a.name}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    {selectedCalendarDate && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCalendarDate(null)}
+                        className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        Show All Dates
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Upcoming vs Completed Summary Pills */}
+                <div className="mb-3.5 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setVisitStatusFilter(visitStatusFilter === "scheduled" ? "all" : "scheduled")
+                    }
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition ${
+                      visitStatusFilter === "scheduled"
+                        ? "bg-blue-600 text-white"
+                        : "bg-blue-50 text-blue-800 hover:bg-blue-100"
+                    }`}
+                  >
+                    <span>{upcomingTotal} Upcoming</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setVisitStatusFilter(visitStatusFilter === "completed" ? "all" : "completed")
+                    }
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition ${
+                      visitStatusFilter === "completed"
+                        ? "bg-emerald-600 text-white"
+                        : "bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                    }`}
+                  >
+                    <span>{completedTotal} Completed</span>
+                  </button>
+                  {cancelledTotal > 0 && (
                     <button
                       type="button"
-                      onClick={() => setSelectedCalendarDate(null)}
-                      className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      onClick={() =>
+                        setVisitStatusFilter(visitStatusFilter === "cancelled" ? "all" : "cancelled")
+                      }
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition ${
+                        visitStatusFilter === "cancelled"
+                          ? "bg-rose-600 text-white"
+                          : "bg-rose-50 text-rose-700 hover:bg-rose-100"
+                      }`}
                     >
-                      Show All Dates
+                      <span>{cancelledTotal} Cancelled</span>
+                    </button>
+                  )}
+                  {visitStatusFilter !== "all" && (
+                    <button
+                      type="button"
+                      onClick={() => setVisitStatusFilter("all")}
+                      className="text-[11px] font-semibold text-slate-500 underline hover:text-slate-800"
+                    >
+                      Reset filter
                     </button>
                   )}
                 </div>
@@ -1598,10 +1695,24 @@ export function UnifiedPortalClient({
                       day: "numeric",
                     });
                     const weekday = d.toLocaleDateString("en-IN", { weekday: "short" });
-                    const dayVisits = visitsList.filter(
-                      (v) => v.status !== "cancelled" && v.visitDate.includes(dateToken)
+                    const dayAll = roleScopedVisits.filter((v) =>
+                      v.visitDate.includes(dateToken)
                     );
+                    const upcomingCount = dayAll.filter((v) => v.status === "scheduled").length;
+                    const completedCount = dayAll.filter((v) => v.status === "completed").length;
                     const isSelected = selectedCalendarDate === dateToken;
+                    const previewNames = Array.from(
+                      new Set(
+                        dayAll
+                          .filter((v) => v.status !== "cancelled")
+                          .map((v) =>
+                            user.role === "super_admin"
+                              ? v.agentName.split(" ")[0]
+                              : v.leadName.split(" ")[0]
+                          )
+                      )
+                    ).slice(0, 2);
+
                     return (
                       <button
                         key={dateToken}
@@ -1609,27 +1720,45 @@ export function UnifiedPortalClient({
                         onClick={() =>
                           setSelectedCalendarDate(isSelected ? null : dateToken)
                         }
-                        className={`rounded-xl border p-2.5 text-left transition ${
+                        className={`flex flex-col justify-between rounded-xl border p-2.5 text-left transition ${
                           isSelected
                             ? "border-blue-600 bg-blue-50 ring-2 ring-blue-200"
                             : "border-slate-200 bg-slate-50 hover:bg-white"
                         }`}
                       >
-                        <div className="text-[10px] font-semibold uppercase text-slate-500">
-                          {i === 0 ? "Today" : i === 1 ? "Tomorrow" : weekday}
+                        <div>
+                          <div className="text-[10px] font-semibold uppercase text-slate-500">
+                            {i === 0 ? "Today" : i === 1 ? "Tomorrow" : weekday}
+                          </div>
+                          <div className="text-xs font-extrabold text-slate-900">{dateToken}</div>
                         </div>
-                        <div className="text-xs font-extrabold text-slate-900">{dateToken}</div>
-                        <div
-                          className={`mt-1.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                            dayVisits.length > 0
-                              ? "bg-blue-600 text-white"
-                              : "bg-emerald-100 text-emerald-800"
-                          }`}
-                        >
-                          {dayVisits.length > 0
-                            ? `${dayVisits.length} Visit${dayVisits.length > 1 ? "s" : ""}`
-                            : "All Open"}
+
+                        <div className="mt-1.5 flex flex-wrap gap-1">
+                          {upcomingCount === 0 && completedCount === 0 ? (
+                            <span className="inline-block rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                              All Open
+                            </span>
+                          ) : (
+                            <>
+                              {upcomingCount > 0 && (
+                                <span className="inline-block rounded-full bg-blue-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                                  {upcomingCount} Upcoming
+                                </span>
+                              )}
+                              {completedCount > 0 && (
+                                <span className="inline-block rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                                  {completedCount} Done
+                                </span>
+                              )}
+                            </>
+                          )}
                         </div>
+
+                        {previewNames.length > 0 && (
+                          <div className="mt-1 truncate text-[10px] font-medium text-slate-500">
+                            {previewNames.join(", ")}
+                          </div>
+                        )}
                       </button>
                     );
                   })}
@@ -1637,12 +1766,14 @@ export function UnifiedPortalClient({
               </div>
 
               {/* Site Visit Requests Table */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h2 className="text-base font-bold text-slate-900">
                       Site Visit Requests{" "}
-                      {selectedCalendarDate ? `(${selectedCalendarDate})` : `(${visitsList.length})`}
+                      {selectedCalendarDate
+                        ? `(${selectedCalendarDate} • ${filteredVisits.length})`
+                        : `(${filteredVisits.length})`}
                     </h2>
                     <p className="text-xs text-slate-500">
                       Booked slots are locked on the storefront. Cancelling frees the slot immediately.
@@ -1662,12 +1793,7 @@ export function UnifiedPortalClient({
 
                 {/* Mobile Site Visit Cards */}
                 <div className="mt-4 space-y-3 md:hidden">
-                  {visitsList
-                    .filter(
-                      (v) =>
-                        !selectedCalendarDate || v.visitDate.includes(selectedCalendarDate)
-                    )
-                    .map((v) => {
+                  {filteredVisits.map((v) => {
                       const cleanPhone = v.leadPhone.replace(/[^0-9]/g, "");
                       return (
                         <div
@@ -1768,13 +1894,7 @@ export function UnifiedPortalClient({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {visitsList
-                        .filter(
-                          (v) =>
-                            !selectedCalendarDate ||
-                            v.visitDate.includes(selectedCalendarDate)
-                        )
-                        .map((v) => {
+                      {filteredVisits.map((v) => {
                           const cleanPhone = v.leadPhone.replace(/[^0-9]/g, "");
                           return (
                             <tr key={v.id} className="hover:bg-slate-50">
@@ -1872,7 +1992,8 @@ export function UnifiedPortalClient({
                 </div>
               </div>
             </div>
-          )}
+            );
+          })()}
 
           {/* TAB 5: AGENTS & PERFORMANCE */}
           {activeTab === "agents" && user.role === "super_admin" && (
