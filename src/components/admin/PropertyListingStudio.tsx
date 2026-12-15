@@ -545,7 +545,70 @@ export function PropertyListingStudio({
             </div>
           </div>
 
-          <div className="mt-4 overflow-x-auto">
+          {/* Mobile Property Cards */}
+          <div className="mt-4 space-y-3 md:hidden">
+            {filtered.map((p) => {
+              const thumb = p.media.find((m) => m.mediaType === "image")?.url;
+              return (
+                <div
+                  key={p.id}
+                  className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2.5"
+                >
+                  <div className="flex items-center gap-3">
+                    {thumb ? (
+                      <img
+                        src={thumb}
+                        alt={p.title}
+                        className="h-14 w-16 shrink-0 rounded-lg border border-slate-200 object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-14 w-16 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-100 text-[10px] text-slate-400">
+                        No Img
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-xs font-bold text-slate-900">{p.title}</div>
+                      <div className="text-[11px] capitalize text-slate-500">
+                        {p.propertyType.replace("_", " ")} • {p.locality}
+                      </div>
+                      <div className="mt-0.5 flex items-center gap-2 text-xs font-extrabold text-slate-950">
+                        <span>{formatINR(p.basePrice)}</span>
+                        <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                          {p.availableUnitsCount}/{p.totalUnitsCount} Avail
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href={`/properties/${p.slug}`}
+                      target="_blank"
+                      className="flex-1 rounded-lg border border-slate-300 bg-white py-1.5 text-center text-xs font-semibold text-slate-800"
+                    >
+                      View Live
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => openEdit(p)}
+                      className="flex-1 rounded-lg bg-[#0f172a] py-1.5 text-xs font-bold text-white"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(p)}
+                      className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-600"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop Property Table */}
+          <div className="mt-4 hidden overflow-x-auto md:block">
             <table className="w-full min-w-[760px] text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-200 text-slate-500">

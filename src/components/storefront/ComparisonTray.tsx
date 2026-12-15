@@ -109,11 +109,11 @@ export function ComparisonTray({ allProperties }: ComparisonTrayProps) {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex w-full items-center gap-2 sm:w-auto">
           <button
             type="button"
             onClick={clearCompare}
-            className="rounded-lg px-2.5 py-2 text-xs font-medium text-slate-500 hover:bg-slate-100"
+            className="rounded-lg px-2 py-2 text-xs font-medium text-slate-500 hover:bg-slate-100"
           >
             Clear
           </button>
@@ -121,19 +121,19 @@ export function ComparisonTray({ allProperties }: ComparisonTrayProps) {
             type="button"
             disabled={loadingShare}
             onClick={handleCompare}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-900 hover:bg-slate-50 disabled:opacity-60"
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 hover:bg-slate-50 disabled:opacity-60 sm:flex-initial"
           >
             <GitCompareArrows className="h-3.5 w-3.5" />
-            Compare Side-by-Side
+            <span>Compare</span>
           </button>
           <button
             type="button"
             disabled={loadingShare}
             onClick={handleWhatsAppShare}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#16a34a] px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60"
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#16a34a] px-3 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60 sm:flex-initial"
           >
             <MessageCircle className="h-3.5 w-3.5" />
-            Share Shortlist on WhatsApp
+            <span>WhatsApp</span>
           </button>
         </div>
       </div>

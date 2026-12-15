@@ -662,7 +662,7 @@ export function UnifiedPortalClient({
   const visibleTabs = navItems.filter((t) => !t.adminOnly || user.role === "super_admin");
 
   return (
-    <div className="flex min-h-screen bg-slate-100 pb-16 md:pb-0">
+    <div className="flex min-h-screen bg-slate-100 pb-20 md:pb-0">
       {/* Left Dark Navy Icon Rail */}
       <aside className="hidden w-16 shrink-0 flex-col items-center justify-between bg-[#0f172a] py-4 text-slate-400 md:flex">
         <div className="flex flex-col items-center gap-4">
@@ -1079,7 +1079,97 @@ export function UnifiedPortalClient({
                   );
                 }
                 return (
-                  <div className="overflow-x-auto">
+                  <>
+                    {/* Mobile Callback Cards */}
+                    <div className="space-y-3 md:hidden">
+                      {allCallbacks.map((cb) => {
+                        const isPending =
+                          cb.activities[0]?.activityType === "callback_requested" ||
+                          cb.stage === "new_lead";
+                        const cleanPhone = cb.phone.replace(/[^0-9]/g, "");
+                        return (
+                          <div
+                            key={cb.id}
+                            className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div>
+                                <div className="font-bold text-slate-900">{cb.name}</div>
+                                <div className="text-[11px] text-slate-500">{cb.phone}</div>
+                              </div>
+                              <span
+                                className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                                  isPending
+                                    ? "bg-amber-100 text-amber-900"
+                                    : "bg-emerald-100 text-emerald-800"
+                                }`}
+                              >
+                                {isPending ? "Pending" : "Called"}
+                              </span>
+                            </div>
+                            <div className="text-slate-700">
+                              <strong>{cb.propertyTitle}</strong> • {formatINR(cb.dealValue)} •{" "}
+                              <span className="text-slate-500">Agent: {cb.agentName}</span>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                              <a
+                                href={`tel:${cb.phone}`}
+                                className="inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-600 py-2 text-xs font-bold text-white"
+                              >
+                                <Phone className="h-3.5 w-3.5" /> Call
+                              </a>
+                              <a
+                                href={`https://wa.me/${cleanPhone}?text=${encodeURIComponent(
+                                  `Hi ${cb.name}, following up on your callback request for ${cb.propertyTitle} on Hyderabad RealEstate.`
+                                )}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#16a34a] py-2 text-xs font-bold text-white"
+                              >
+                                <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+                              </a>
+                              <button
+                                type="button"
+                                onClick={() => setSelectedLead(cb)}
+                                className="rounded-lg border border-slate-300 bg-white py-2 text-xs font-semibold text-slate-800"
+                              >
+                                Open Lead
+                              </button>
+                              {isPending && (
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    await fetch(`/api/leads/${cb.id}/activities`, {
+                                      method: "POST",
+                                      headers: { "Content-Type": "application/json" },
+                                      body: JSON.stringify({
+                                        activityType: "note",
+                                        message: `Called customer back (${cb.phone})`,
+                                      }),
+                                    });
+                                    if (cb.stage === "new_lead") {
+                                      await fetch(`/api/leads/${cb.id}`, {
+                                        method: "PATCH",
+                                        headers: { "Content-Type": "application/json" },
+                                        body: JSON.stringify({ stage: "contacted" }),
+                                      });
+                                    }
+                                    await refreshLeads();
+                                    showToast(`Marked callback handled for ${cb.name}`);
+                                  }}
+                                  className="rounded-lg bg-[#0f172a] py-2 text-xs font-bold text-white"
+                                >
+                                  Mark Called
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* Desktop Callback Table */}
+                    <div className="hidden overflow-x-auto md:block">
                     <table className="w-full min-w-[720px] text-left text-xs">
                       <thead>
                         <tr className="border-b border-slate-200 text-slate-500">
@@ -1180,6 +1270,7 @@ export function UnifiedPortalClient({
                       </tbody>
                     </table>
                   </div>
+                  </>
                 );
               })()}
             </div>
@@ -1446,7 +1537,101 @@ export function UnifiedPortalClient({
                   )}
                 </div>
 
-                <div className="mt-4 overflow-x-auto">
+                {/* Mobile Site Visit Cards */}
+                <div className="mt-4 space-y-3 md:hidden">
+                  {visitsList
+                    .filter(
+                      (v) =>
+                        !selectedCalendarDate || v.visitDate.includes(selectedCalendarDate)
+                    )
+                    .map((v) => {
+                      const cleanPhone = v.leadPhone.replace(/[^0-9]/g, "");
+                      return (
+                        <div
+                          key={v.id}
+                          className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <div className="font-bold text-slate-900">{v.leadName}</div>
+                              <div className="text-[11px] text-slate-500">{v.leadPhone}</div>
+                            </div>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                                v.status === "completed"
+                                  ? "bg-emerald-100 text-emerald-800"
+                                  : v.status === "cancelled"
+                                  ? "bg-red-100 text-red-700"
+                                  : "bg-blue-100 text-blue-800"
+                              }`}
+                            >
+                              {v.status}
+                            </span>
+                          </div>
+                          <div className="text-slate-700">
+                            <strong>{v.propertyTitle}</strong>
+                            <div className="mt-0.5 text-[11px] font-semibold text-blue-700">
+                              📅 {v.visitDate} • {v.timeSlot}
+                            </div>
+                            <div className="text-[11px] text-slate-500">Agent: {v.agentName}</div>
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <a
+                              href={`tel:${v.leadPhone}`}
+                              className="inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-600 py-2 text-xs font-bold text-white"
+                            >
+                              <Phone className="h-3.5 w-3.5" /> Call
+                            </a>
+                            <a
+                              href={`https://wa.me/${cleanPhone}?text=${encodeURIComponent(
+                                `Hi ${v.leadName}, confirming your site visit for ${v.propertyTitle} on ${v.visitDate} (${v.timeSlot}).`
+                              )}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#16a34a] py-2 text-xs font-bold text-white"
+                            >
+                              <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingVisit(v);
+                                setEditVisitForm({
+                                  visitDate: v.visitDate,
+                                  timeSlot: v.timeSlot,
+                                  visitMode: v.visitMode,
+                                  status: v.status,
+                                });
+                              }}
+                              className="rounded-lg border border-slate-300 bg-white py-2 text-xs font-semibold text-slate-800"
+                            >
+                              Edit / Reschedule
+                            </button>
+                            {v.status === "scheduled" ? (
+                              <button
+                                type="button"
+                                onClick={() => handleVisitStatus(v.id, "cancelled")}
+                                className="rounded-lg border border-red-200 bg-red-50 py-2 text-xs font-bold text-red-700"
+                              >
+                                Cancel Slot
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteVisit(v.id)}
+                                className="rounded-lg border border-red-200 bg-red-50 py-2 text-xs font-bold text-red-700"
+                              >
+                                Delete
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+
+                {/* Desktop Site Visit Table */}
+                <div className="mt-4 hidden overflow-x-auto md:block">
                   <table className="w-full min-w-[780px] text-left text-xs">
                     <thead>
                       <tr className="border-b border-slate-200 text-slate-500">

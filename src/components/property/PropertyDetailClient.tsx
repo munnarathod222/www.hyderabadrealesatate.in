@@ -17,7 +17,7 @@ import {
   Star,
   Zap,
 } from "lucide-react";
-import { formatCountdown, formatNumberIN } from "@/lib/format";
+import { estimatePropertyEMI, formatCountdown, formatINR, formatNumberIN } from "@/lib/format";
 import { BuyBox } from "./BuyBox";
 import { EmiCalculator } from "./EmiCalculator";
 import { RentVsBuySimulator } from "./RentVsBuySimulator";
@@ -60,7 +60,7 @@ export function PropertyDetailClient({ property, units }: PropertyDetailClientPr
   const towerName = units[0]?.towerOrPhase || "Tower A";
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-16">
+    <div className="min-h-screen bg-slate-50 pb-24 lg:pb-16">
       {/* Clean Top Bar matching mockup #2 */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white px-4 py-3">
         <div className="mx-auto flex max-w-[1380px] items-center justify-between">
@@ -456,11 +456,29 @@ export function PropertyDetailClient({ property, units }: PropertyDetailClientPr
           </div>
 
           {/* Right 4 Columns: Sticky Amazon Buy Box */}
-          <div className="lg:col-span-4">
+          <div id="buy-box" className="lg:col-span-4">
             <BuyBox property={property} />
           </div>
         </div>
       </main>
+
+      {/* Mobile Sticky Bottom Bar for instant Site Visit scroll */}
+      <div className="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-between border-t border-slate-200 bg-white/95 px-4 py-2.5 shadow-lg backdrop-blur-sm lg:hidden">
+        <div>
+          <div className="text-base font-extrabold text-slate-950">
+            {formatINR(property.basePrice)}
+          </div>
+          <div className="text-[11px] font-medium text-slate-500">
+            EMI {formatINR(estimatePropertyEMI(property.basePrice))}/mo
+          </div>
+        </div>
+        <a
+          href="#buy-box"
+          className="rounded-xl bg-[#f59e0b] px-5 py-2.5 text-xs font-extrabold text-[#0f172a] shadow-sm"
+        >
+          Book Site Visit
+        </a>
+      </div>
     </div>
   );
 }
