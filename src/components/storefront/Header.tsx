@@ -106,7 +106,7 @@ export function Header({
         </div>
 
         {/* Quick Pills Row */}
-        <div className="mt-2.5 flex items-center gap-2 overflow-x-auto pb-1">
+        <div className="mt-2.5 flex items-center gap-2 overflow-x-auto snap-x no-scrollbar pb-0.5 pr-4">
           {QUICK_PILLS.map((pill) => {
             const isActive = activeType === pill.key;
             return (
@@ -114,7 +114,7 @@ export function Header({
                 key={pill.key}
                 type="button"
                 onClick={() => onTypeChange(pill.key)}
-                className={`whitespace-nowrap rounded-full px-3.5 py-1 text-xs font-semibold transition ${
+                className={`shrink-0 snap-start whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                   isActive
                     ? "bg-[#f59e0b] text-[#0f172a]"
                     : "border border-slate-700 bg-[#1e293b] text-slate-200 hover:border-slate-500"

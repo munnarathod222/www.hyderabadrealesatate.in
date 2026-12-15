@@ -28,10 +28,12 @@ import {
   Calendar,
   CheckCircle2,
   Edit3,
+  ExternalLink,
   Grid3X3,
   Home,
   LayoutDashboard,
   LogOut,
+  Menu,
   MessageCircle,
   Phone,
   PhoneCall,
@@ -41,6 +43,7 @@ import {
   TrendingUp,
   UserPlus,
   Users,
+  X,
 } from "lucide-react";
 import { formatINR, formatNumberIN } from "@/lib/format";
 import { CommissionSplitModal } from "@/components/crm/CommissionSplitModal";
@@ -303,6 +306,7 @@ export function UnifiedPortalClient({
   const [selectedLead, setSelectedLead] = useState<LeadItem | null>(null);
   const [commissionLead, setCommissionLead] = useState<LeadItem | null>(null);
   const [mobileStage, setMobileStage] = useState<string>("site_visit_scheduled");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Matrix state
   const [selectedMatrixPropId, setSelectedMatrixPropId] = useState<string>(
@@ -623,149 +627,268 @@ export function UnifiedPortalClient({
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
     .slice(0, 6);
 
-  const navItems: { key: PortalTab; label: string; icon: React.ReactNode; adminOnly?: boolean }[] = [
-    { key: "pipeline", label: "Leads & Pipeline (CRM)", icon: <LayoutDashboard className="h-4 w-4" /> },
+  const pendingCallbacksCount = leadsList.filter(
+    (l) =>
+      !["closed_won", "closed_lost"].includes(l.stage) &&
+      (l.activities[0]?.activityType === "callback_requested" ||
+        (l.leadSource === "callback" && l.stage === "new_lead"))
+  ).length;
+  const scheduledVisitsCount = visitsList.filter((v) => v.status === "scheduled").length;
+
+  const navItems: {
+    key: PortalTab;
+    label: string;
+    shortLabel: string;
+    badge?: number;
+    icon: React.ReactNode;
+    adminOnly?: boolean;
+  }[] = [
+    { key: "pipeline", label: "Leads & Pipeline (CRM)", shortLabel: "Pipeline", icon: <LayoutDashboard className="h-4 w-4 shrink-0" /> },
     {
       key: "callbacks",
-      label: `Callback Requests (${
-        leadsList.filter(
-          (l) =>
-            !["closed_won", "closed_lost"].includes(l.stage) &&
-            (l.activities[0]?.activityType === "callback_requested" ||
-              (l.leadSource === "callback" && l.stage === "new_lead"))
-        ).length
-      })`,
-      icon: <PhoneCall className="h-4 w-4" />,
+      label: "Callback Requests",
+      shortLabel: "Callbacks",
+      badge: pendingCallbacksCount,
+      icon: <PhoneCall className="h-4 w-4 shrink-0" />,
     },
     {
       key: "visits",
-      label: `Site Visit Requests (${visitsList.filter((v) => v.status === "scheduled").length})`,
-      icon: <Calendar className="h-4 w-4" />,
+      label: "Site Visit Requests",
+      shortLabel: "Site Visits",
+      badge: scheduledVisitsCount,
+      icon: <Calendar className="h-4 w-4 shrink-0" />,
     },
     {
       key: "properties",
       label: "Properties & Listings",
-      icon: <Home className="h-4 w-4" />,
+      shortLabel: "Listings",
+      icon: <Home className="h-4 w-4 shrink-0" />,
       adminOnly: true,
     },
-    { key: "matrix", label: "Unit Inventory Matrix", icon: <Grid3X3 className="h-4 w-4" /> },
+    { key: "matrix", label: "Unit Inventory Matrix", shortLabel: "Unit Matrix", icon: <Grid3X3 className="h-4 w-4 shrink-0" /> },
     {
       key: "agents",
       label: "Agents & Performance",
-      icon: <Users className="h-4 w-4" />,
+      shortLabel: "Agents",
+      icon: <Users className="h-4 w-4 shrink-0" />,
       adminOnly: true,
     },
-    { key: "analytics", label: "Analytics", icon: <BarChart3 className="h-4 w-4" /> },
-    { key: "settings", label: "Settings", icon: <Settings className="h-4 w-4" /> },
+    { key: "analytics", label: "Analytics", shortLabel: "Analytics", icon: <BarChart3 className="h-4 w-4 shrink-0" /> },
+    { key: "settings", label: "Settings", shortLabel: "Settings", icon: <Settings className="h-4 w-4 shrink-0" /> },
   ];
 
   const visibleTabs = navItems.filter((t) => !t.adminOnly || user.role === "super_admin");
+  const activeTabInfo = visibleTabs.find((t) => t.key === activeTab) ?? visibleTabs[0];
 
   return (
-    <div className="flex min-h-screen bg-slate-100 pb-20 md:pb-0">
-      {/* Left Dark Navy Icon Rail */}
-      <aside className="hidden w-16 shrink-0 flex-col items-center justify-between bg-[#0f172a] py-4 text-slate-400 md:flex">
-        <div className="flex flex-col items-center gap-4">
+    <div className="flex min-h-screen bg-slate-100 pb-24 md:pb-0">
+      {/* Desktop Left Dark Navy Sidebar */}
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col justify-between bg-[#0f172a] p-3 text-slate-300 md:flex">
+        <div className="space-y-4 overflow-y-auto no-scrollbar">
           <Link
             href="/"
-            className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-white p-0.5"
+            className="flex items-center gap-2.5 rounded-xl bg-slate-800/70 px-2.5 py-2 transition hover:bg-slate-800"
             title="View Public Storefront"
           >
-            <img src="/logo.jpg" alt="Hyderabad RealEstate" className="h-full w-full object-contain" />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white p-0.5">
+              <img src="/logo.jpg" alt="Hyderabad RealEstate" className="h-full w-full object-contain" />
+            </div>
+            <div className="min-w-0">
+              <div className="truncate text-xs font-extrabold text-white">Hyderabad RealEstate</div>
+              <div className="truncate text-[10px] text-amber-400">CRM &amp; Admin Portal</div>
+            </div>
           </Link>
-          {visibleTabs.map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              onClick={() => setActiveTab(item.key)}
-              title={item.label}
-              className={`rounded-lg p-2.5 transition ${
-                activeTab === item.key
-                  ? "bg-slate-800 text-white"
-                  : "hover:bg-slate-800 hover:text-white"
-              }`}
-            >
-              {item.icon}
-            </button>
-          ))}
-        </div>
 
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="rounded-lg p-2.5 hover:bg-slate-800 hover:text-white"
-          title="Sign Out"
-        >
-          <LogOut className="h-5 w-5" />
-        </button>
-      </aside>
-
-      {/* Main Content */}
-      <div className="min-w-0 flex-1">
-        {/* Top Header */}
-        <header className="border-b border-slate-200 bg-white px-4 py-3 sm:px-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h1 className="text-lg font-extrabold text-slate-900">
-                Hyderabad RealEstate CRM &amp; Admin Dashboard
-              </h1>
-              <p className="text-xs text-slate-500">
-                Signed in as <strong>{user.name}</strong> ({user.role.replace("_", " ")})
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setNewLeadModal(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563eb] px-3 py-2 text-xs font-bold text-white hover:bg-blue-700"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                New Lead
-              </button>
-              {user.role === "super_admin" && (
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("properties")}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#f59e0b] px-3 py-2 text-xs font-bold text-[#0f172a] hover:bg-amber-400"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  List Property
-                </button>
-              )}
-              <Link
-                href="/"
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
-              >
-                View Storefront
-              </Link>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 md:hidden"
-              >
-                Sign Out
-              </button>
-            </div>
-          </div>
-
-          {/* Horizontal Sub-tabs */}
-          <div className="mt-3 flex gap-5 overflow-x-auto border-t border-slate-100 pt-2.5 text-xs font-semibold">
+          <nav className="space-y-1">
             {visibleTabs.map((item) => (
               <button
                 key={item.key}
                 type="button"
                 onClick={() => setActiveTab(item.key)}
-                className={`inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 pb-1.5 transition ${
+                className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition ${
                   activeTab === item.key
-                    ? "border-blue-600 text-blue-600"
-                    : "border-transparent text-slate-500 hover:text-slate-900"
+                    ? "bg-[#2563eb] text-white shadow-xs"
+                    : "text-slate-300 hover:bg-slate-800 hover:text-white"
                 }`}
               >
-                {item.icon}
-                {item.label}
+                <span className="flex items-center gap-2.5 truncate">
+                  {item.icon}
+                  <span className="truncate">{item.label}</span>
+                </span>
+                {typeof item.badge === "number" && item.badge > 0 && (
+                  <span
+                    className={`ml-2 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                      activeTab === item.key
+                        ? "bg-white/20 text-white"
+                        : "bg-amber-500/20 text-amber-300"
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
+                )}
               </button>
             ))}
+          </nav>
+        </div>
+
+        <div className="space-y-1.5 border-t border-slate-800 pt-3">
+          <Link
+            href="/"
+            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-300 transition hover:bg-slate-800 hover:text-white"
+          >
+            <ExternalLink className="h-4 w-4 shrink-0" />
+            <span>View Storefront</span>
+          </Link>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-rose-400 transition hover:bg-rose-950/50 hover:text-rose-300"
+          >
+            <LogOut className="h-4 w-4 shrink-0" />
+            <span>Sign Out</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Mobile Slide-Over Navigation Drawer */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 flex md:hidden">
+          <div
+            className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <aside className="relative z-10 flex h-full w-72 max-w-[82vw] flex-col justify-between bg-[#0f172a] p-4 text-slate-200 shadow-2xl">
+            <div className="space-y-4 overflow-y-auto no-scrollbar">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-lg bg-white p-0.5">
+                    <img src="/logo.jpg" alt="Hyderabad RealEstate" className="h-full w-full object-contain" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-extrabold text-white">Hyderabad RealEstate</div>
+                    <div className="text-[10px] text-slate-400">
+                      {user.name} ({user.role.replace("_", " ")})
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+                  aria-label="Close menu"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <div className="space-y-1">
+                {visibleTabs.map((item) => (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(item.key);
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-xs font-semibold transition ${
+                      activeTab === item.key
+                        ? "bg-[#2563eb] text-white"
+                        : "text-slate-300 hover:bg-slate-800 hover:text-white"
+                    }`}
+                  >
+                    <span className="flex items-center gap-3">
+                      {item.icon}
+                      <span>{item.label}</span>
+                    </span>
+                    {typeof item.badge === "number" && item.badge > 0 && (
+                      <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5 border-t border-slate-800 pt-3">
+              <Link
+                href="/"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-200 hover:bg-slate-800"
+              >
+                <ExternalLink className="h-4 w-4" />
+                <span>View Public Storefront</span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  handleLogout();
+                }}
+                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold text-rose-400 hover:bg-rose-950/50"
+              >
+                <LogOut className="h-4 w-4" />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* Main Content */}
+      <div className="min-w-0 flex-1">
+        {/* Compact Sticky Header (No duplicate tab bar) */}
+        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 px-3 py-2.5 backdrop-blur-sm sm:px-6">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 md:hidden"
+                aria-label="Open navigation menu"
+              >
+                <Menu className="h-4 w-4" />
+              </button>
+              <div className="min-w-0">
+                <h1 className="truncate text-sm font-extrabold text-slate-900 md:text-lg">
+                  <span className="md:hidden">{activeTabInfo?.shortLabel ?? "CRM"}</span>
+                  <span className="hidden md:inline">
+                    Hyderabad RealEstate CRM &amp; Admin Dashboard
+                  </span>
+                </h1>
+                <p className="hidden text-xs text-slate-500 md:block">
+                  Signed in as <strong>{user.name}</strong> ({user.role.replace("_", " ")})
+                </p>
+              </div>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              <button
+                type="button"
+                onClick={() => setNewLeadModal(true)}
+                className="inline-flex items-center gap-1 rounded-lg bg-[#2563eb] px-2.5 py-2 text-xs font-bold text-white hover:bg-blue-700 sm:px-3"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">New</span> Lead
+              </button>
+              {user.role === "super_admin" && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("properties")}
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#f59e0b] px-2.5 py-2 text-xs font-bold text-[#0f172a] hover:bg-amber-400 sm:px-3"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">List</span> Property
+                </button>
+              )}
+              <Link
+                href="/"
+                className="hidden items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 md:inline-flex"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                View Storefront
+              </Link>
+            </div>
           </div>
         </header>
 
@@ -862,9 +985,9 @@ export function UnifiedPortalClient({
             );
           })()}
 
-          {/* Live 5 KPI Cards */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs">
+          {/* Live 5 KPI Cards — Sleek Horizontal Snap-Scroll on Mobile, 5-Col Grid on Desktop */}
+          <div className="flex gap-2.5 overflow-x-auto snap-x no-scrollbar pb-1 md:grid md:grid-cols-5 md:gap-3 md:overflow-visible md:pb-0">
+            <div className="min-w-[140px] shrink-0 snap-start rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs md:min-w-0">
               <div className="flex items-center gap-2 text-xs text-slate-500">
                 <Users className="h-4 w-4 text-blue-600" />
                 Active Leads
@@ -873,7 +996,7 @@ export function UnifiedPortalClient({
                 {activeLeads.length}
               </div>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs">
+            <div className="min-w-[140px] shrink-0 snap-start rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs md:min-w-0">
               <div className="flex items-center gap-2 text-xs text-slate-500">
                 <Calendar className="h-4 w-4 text-indigo-600" />
                 Site Visits
@@ -882,7 +1005,7 @@ export function UnifiedPortalClient({
                 {scheduledVisits.length}
               </div>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs">
+            <div className="min-w-[145px] shrink-0 snap-start rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs md:min-w-0">
               <div className="flex items-center gap-2 text-xs text-slate-500">
                 <TrendingUp className="h-4 w-4 text-sky-600" />
                 Pipeline Value
@@ -891,7 +1014,7 @@ export function UnifiedPortalClient({
                 {formatINR(pipelineValue)}
               </div>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs">
+            <div className="min-w-[140px] shrink-0 snap-start rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs md:min-w-0">
               <div className="flex items-center gap-2 text-xs text-slate-500">
                 <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                 Closed Won
@@ -900,7 +1023,7 @@ export function UnifiedPortalClient({
                 {formatINR(closedWonValue)}
               </div>
             </div>
-            <div className="col-span-2 rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs sm:col-span-1">
+            <div className="min-w-[140px] shrink-0 snap-start rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs md:min-w-0">
               <div className="text-xs text-slate-500">Conversion Rate</div>
               <div className="mt-1 text-xl font-extrabold text-slate-900">
                 {conversionRate}%
@@ -922,7 +1045,7 @@ export function UnifiedPortalClient({
                 </div>
 
                 {/* Mobile stage selector */}
-                <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1 md:hidden">
+                <div className="mb-3 flex gap-1.5 overflow-x-auto snap-x no-scrollbar pb-1 md:hidden">
                   {PIPELINE_COLUMNS.map((col) => {
                     const cnt = leadsList.filter((l) => l.stage === col.key).length;
                     return (
@@ -930,13 +1053,13 @@ export function UnifiedPortalClient({
                         key={col.key}
                         type="button"
                         onClick={() => setMobileStage(col.key)}
-                        className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold ${
+                        className={`shrink-0 snap-start whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold transition ${
                           mobileStage === col.key
-                            ? "bg-[#2563eb] text-white"
+                            ? "bg-[#2563eb] text-white shadow-xs"
                             : "bg-slate-100 text-slate-700"
                         }`}
                       >
-                        {col.label} ({cnt})
+                        {col.label.split(" / ")[0]} ({cnt})
                       </button>
                     );
                   })}
@@ -974,8 +1097,8 @@ export function UnifiedPortalClient({
                 </div>
               </div>
 
-              {/* Right Panel: Live Unit Matrix Monitor + Live Activity Feed */}
-              <div className="space-y-4 xl:col-span-3">
+              {/* Right Panel: Live Unit Matrix Monitor + Live Activity Feed (Desktop XL+) */}
+              <div className="hidden space-y-4 xl:block xl:col-span-3">
                 <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
                   <div className="flex items-center justify-between">
                     <h3 className="text-xs font-bold text-slate-900">
@@ -1990,11 +2113,11 @@ export function UnifiedPortalClient({
       </div>
 
       {/* Mobile Bottom Navigation Bar (for Sales Agents & Admin on Mobile) */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-around border-t border-slate-200 bg-white py-2 text-[11px] font-semibold text-slate-600 md:hidden">
+      <nav className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-around border-t border-slate-200 bg-white/95 py-2 text-[11px] font-semibold text-slate-600 backdrop-blur-md md:hidden">
         <button
           type="button"
           onClick={() => setActiveTab("pipeline")}
-          className={`flex flex-col items-center gap-0.5 ${
+          className={`flex flex-col items-center gap-0.5 px-3 py-0.5 ${
             activeTab === "pipeline" ? "text-blue-600 font-bold" : ""
           }`}
         >
@@ -2004,32 +2127,42 @@ export function UnifiedPortalClient({
         <button
           type="button"
           onClick={() => setActiveTab("callbacks")}
-          className={`flex flex-col items-center gap-0.5 ${
+          className={`relative flex flex-col items-center gap-0.5 px-3 py-0.5 ${
             activeTab === "callbacks" ? "text-blue-600 font-bold" : ""
           }`}
         >
           <PhoneCall className="h-4 w-4" />
           <span>Callbacks</span>
+          {pendingCallbacksCount > 0 && (
+            <span className="absolute -top-0.5 right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[9px] font-bold text-[#0f172a]">
+              {pendingCallbacksCount}
+            </span>
+          )}
         </button>
         <button
           type="button"
           onClick={() => setActiveTab("visits")}
-          className={`flex flex-col items-center gap-0.5 ${
+          className={`relative flex flex-col items-center gap-0.5 px-3 py-0.5 ${
             activeTab === "visits" ? "text-blue-600 font-bold" : ""
           }`}
         >
           <Calendar className="h-4 w-4" />
           <span>Visits</span>
+          {scheduledVisitsCount > 0 && (
+            <span className="absolute -top-0.5 right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-600 px-1 text-[9px] font-bold text-white">
+              {scheduledVisitsCount}
+            </span>
+          )}
         </button>
         <button
           type="button"
-          onClick={() => setActiveTab("settings")}
-          className={`flex flex-col items-center gap-0.5 ${
-            activeTab === "settings" ? "text-blue-600 font-bold" : ""
+          onClick={() => setMobileMenuOpen(true)}
+          className={`flex flex-col items-center gap-0.5 px-3 py-0.5 ${
+            mobileMenuOpen ? "text-blue-600 font-bold" : ""
           }`}
         >
-          <Settings className="h-4 w-4" />
-          <span>Settings</span>
+          <Menu className="h-4 w-4" />
+          <span>Menu</span>
         </button>
       </nav>
 

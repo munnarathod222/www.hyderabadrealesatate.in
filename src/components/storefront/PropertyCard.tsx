@@ -111,7 +111,7 @@ export function PropertyCard({ property, viewMode, onBookSiteVisit }: PropertyCa
             <button
               type="button"
               onClick={() => setImgIdx((prev) => (prev - 1 + images.length) % images.length)}
-              className="absolute left-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-slate-900/60 text-white hover:bg-slate-900/80"
+              className="absolute left-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-sm transition hover:bg-black/65"
               aria-label="Previous image"
             >
               <ChevronLeft className="h-4 w-4" />
@@ -119,11 +119,18 @@ export function PropertyCard({ property, viewMode, onBookSiteVisit }: PropertyCa
             <button
               type="button"
               onClick={() => setImgIdx((prev) => (prev + 1) % images.length)}
-              className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-slate-900/60 text-white hover:bg-slate-900/80"
+              className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-sm transition hover:bg-black/65"
               aria-label="Next image"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
+            <span
+              className={`absolute right-2.5 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm ${
+                property.flashDealTitle ? "bottom-8" : "bottom-2.5"
+              }`}
+            >
+              {imgIdx + 1}/{images.length}
+            </span>
           </>
         )}
 
@@ -228,11 +235,11 @@ export function PropertyCard({ property, viewMode, onBookSiteVisit }: PropertyCa
         </div>
 
         {/* Bottom CTA Row */}
-        <div className="mt-3.5 flex items-center gap-2">
+        <div className="mt-3.5 flex items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={() => toggleCompare(property.id)}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
               isCompared
                 ? "border-[#0f172a] bg-[#0f172a] text-white"
                 : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
@@ -250,14 +257,14 @@ export function PropertyCard({ property, viewMode, onBookSiteVisit }: PropertyCa
           <button
             type="button"
             onClick={() => onBookSiteVisit(property)}
-            className="flex-1 rounded-lg bg-[#f59e0b] px-3 py-1.5 text-xs font-bold text-[#0f172a] shadow-sm transition hover:bg-amber-400"
+            className="flex-1 whitespace-nowrap rounded-lg bg-[#f59e0b] px-2.5 py-1.5 text-xs font-bold text-[#0f172a] shadow-sm transition hover:bg-amber-400 sm:px-3"
           >
             Book Site Visit
           </button>
 
           <Link
             href={`/properties/${property.slug}`}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-50"
+            className="shrink-0 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-50 sm:px-3"
           >
             View Details
           </Link>

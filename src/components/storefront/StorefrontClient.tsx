@@ -8,6 +8,7 @@ import { FilterSidebar, type FilterState } from "./FilterSidebar";
 import { PropertyCard } from "./PropertyCard";
 import { ComparisonTray } from "./ComparisonTray";
 import { QuickBookingModal } from "./QuickBookingModal";
+import { useShortlist } from "@/components/ShortlistProvider";
 import type { PropertyItem } from "@/types/propmart";
 
 interface StorefrontClientProps {
@@ -28,6 +29,8 @@ const DEFAULT_FILTERS: FilterState = {
 };
 
 export function StorefrontClient({ initialProperties }: StorefrontClientProps) {
+  const { compareIds, wishlistIds } = useShortlist();
+  const shortlistCount = compareIds.length || wishlistIds.length;
   const [searchQuery, setSearchQuery] = useState("");
   const [quickType, setQuickType] = useState("all");
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
@@ -121,20 +124,23 @@ export function StorefrontClient({ initialProperties }: StorefrontClientProps) {
 
         <div className="flex-1 min-w-0">
           {/* Results Header + Sort + Grid/List Toggle */}
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h1 className="text-base font-bold text-slate-900 sm:text-lg">
-              Showing {filteredProperties.length} Properties in Hyderabad
+          <div className="mb-3.5 flex items-center justify-between gap-2 sm:mb-4">
+            <h1 className="truncate text-sm font-bold text-slate-900 sm:text-lg">
+              <span className="sm:hidden">{filteredProperties.length} Properties</span>
+              <span className="hidden sm:inline">
+                Showing {filteredProperties.length} Properties in Hyderabad
+              </span>
             </h1>
 
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs">
-                <span className="text-slate-500">Sort by:</span>
+            <div className="flex shrink-0 items-center gap-2">
+              <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs shadow-2xs">
+                <span className="hidden text-slate-500 sm:inline">Sort by:</span>
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
                   className="bg-transparent font-semibold text-slate-900 focus:outline-none"
                 >
-                  <option value="featured">Featured (Best Value)</option>
+                  <option value="featured">Featured</option>
                   <option value="price_asc">Price: Low to High</option>
                   <option value="price_desc">Price: High to Low</option>
                   <option value="ppsf_asc">Best Price/Sq.Ft</option>
@@ -209,30 +215,35 @@ export function StorefrontClient({ initialProperties }: StorefrontClientProps) {
       <QuickBookingModal property={bookingProp} onClose={() => setBookingProp(null)} />
 
       {/* Mobile Bottom Nav */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-around border-t border-slate-200 bg-white py-2 text-[11px] font-medium text-slate-600 md:hidden">
-        <Link href="/" className="flex flex-col items-center gap-0.5 text-[#0f172a] font-bold">
+      <nav className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-around border-t border-slate-200 bg-white/95 py-2 text-[11px] font-medium text-slate-600 backdrop-blur-md md:hidden">
+        <Link href="/" className="flex flex-col items-center gap-0.5 px-3 py-0.5 font-bold text-[#0f172a]">
           <Home className="h-4 w-4" />
           <span>Home</span>
         </Link>
         <button
           type="button"
           onClick={() => setMobileFiltersOpen(true)}
-          className="flex flex-col items-center gap-0.5"
+          className="flex flex-col items-center gap-0.5 px-3 py-0.5"
         >
           <Search className="h-4 w-4" />
-          <span>Search</span>
+          <span>Filters</span>
         </button>
-        <a href="#comparison-tray" className="flex flex-col items-center gap-0.5">
+        <a href="#comparison-tray" className="relative flex flex-col items-center gap-0.5 px-3 py-0.5">
           <Star className="h-4 w-4" />
           <span>Shortlist</span>
+          {shortlistCount > 0 && (
+            <span className="absolute -top-0.5 right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#f59e0b] px-1 text-[9px] font-bold text-[#0f172a]">
+              {shortlistCount}
+            </span>
+          )}
         </a>
         <button
           type="button"
           onClick={() => setViewMode(viewMode === "grid" ? "list" : "grid")}
-          className="flex flex-col items-center gap-0.5"
+          className="flex flex-col items-center gap-0.5 px-3 py-0.5"
         >
-          <LayoutGrid className="h-4 w-4" />
-          <span>{viewMode === "grid" ? "List" : "Grid"}</span>
+          {viewMode === "grid" ? <List className="h-4 w-4" /> : <LayoutGrid className="h-4 w-4" />}
+          <span>{viewMode === "grid" ? "Compact" : "Cards"}</span>
         </button>
       </nav>
     </div>
