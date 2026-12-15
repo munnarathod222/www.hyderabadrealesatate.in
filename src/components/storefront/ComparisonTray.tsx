@@ -23,6 +23,7 @@ export function ComparisonTray({ allProperties }: ComparisonTrayProps) {
   if (selected.length === 0) return null;
 
   const handleCompare = async () => {
+    if (selected.length < 2) return;
     setLoadingShare(true);
     try {
       const res = await fetch("/api/compare", {
@@ -101,7 +102,9 @@ export function ComparisonTray({ allProperties }: ComparisonTrayProps) {
           </div>
           <div>
             <div className="text-xs font-bold text-slate-900">
-              Compare Shortlist ({selected.length} item{selected.length > 1 ? "s" : ""} selected)
+              {selected.length < 2
+                ? "Add 1 more property to compare (1/4)"
+                : `Compare Shortlist (${selected.length}/4 selected)`}
             </div>
             <div className="hidden max-w-md truncate text-[11px] text-slate-500 sm:block">
               {selected.map((p) => p.title.split(",")[0]).join(" vs ")}
@@ -119,12 +122,13 @@ export function ComparisonTray({ allProperties }: ComparisonTrayProps) {
           </button>
           <button
             type="button"
-            disabled={loadingShare}
+            disabled={loadingShare || selected.length < 2}
             onClick={handleCompare}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 hover:bg-slate-50 disabled:opacity-60 sm:flex-initial"
+            title={selected.length < 2 ? "Select at least 2 properties to compare" : "Compare side-by-side"}
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-initial"
           >
             <GitCompareArrows className="h-3.5 w-3.5" />
-            <span>Compare</span>
+            <span>Compare ({selected.length})</span>
           </button>
           <button
             type="button"
