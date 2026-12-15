@@ -1465,10 +1465,17 @@ export function UnifiedPortalClient({
                 )}
 
                 <div className="mt-4 space-y-2">
-                  {matrixFloors.map((floor) => (
+                  {matrixFloors.map((floor) => {
+                    const rowLabel =
+                      selectedMatrixProp?.propertyType === "villa" ||
+                      selectedMatrixProp?.propertyType === "plot" ||
+                      selectedMatrixProp?.propertyType === "independent_house"
+                        ? `Row ${floor}`
+                        : `Floor ${floor}`;
+                    return (
                     <div key={floor} className="flex items-center gap-3">
                       <span className="w-16 shrink-0 text-xs font-bold text-slate-500">
-                        Floor {floor}
+                        {rowLabel}
                       </span>
                       <div className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-4">
                         {matrixUnits
@@ -1496,7 +1503,8 @@ export function UnifiedPortalClient({
                           })}
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
 

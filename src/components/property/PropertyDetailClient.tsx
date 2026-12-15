@@ -243,7 +243,7 @@ export function PropertyDetailClient({ property, units }: PropertyDetailClientPr
                   </div>
                 </div>
 
-                {/* Live Unit Matrix Preview (Apartments/Multi-Unit only) or Single House Availability & Vastu */}
+                {/* Live Unit Matrix Preview (Apartments/Commercial), Villa/Plot Grid, or Single House Availability */}
                 {property.propertyType === "independent_house" || units.length <= 1 ? (
                   <div className="rounded-xl border border-slate-200 bg-white p-4">
                     <div className="flex items-center justify-between">
@@ -269,6 +269,43 @@ export function PropertyDetailClient({ property, units }: PropertyDetailClientPr
                         </span>
                       </div>
                     )}
+                  </div>
+                ) : property.propertyType === "villa" || property.propertyType === "plot" ? (
+                  <div className="rounded-xl border border-slate-200 bg-white p-4">
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-sm font-bold text-slate-900">
+                        {property.propertyType === "villa" ? "Villa Availability" : "Plot Availability"}{" "}
+                        ({towerName})
+                      </h2>
+                      <span className="text-[11px] font-semibold text-emerald-700">
+                        Real-Time Stock
+                      </span>
+                    </div>
+
+                    <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      {units.slice(0, 12).map((u) => {
+                        const cls =
+                          u.status === "available"
+                            ? "border-emerald-300 bg-emerald-50 text-emerald-900"
+                            : u.status === "blocked"
+                            ? "border-amber-300 bg-amber-50 text-amber-900"
+                            : "border-red-300 bg-red-50 text-red-800";
+                        return (
+                          <div
+                            key={u.id}
+                            title={`${property.propertyType === "villa" ? "Villa" : "Plot"} ${u.unitNumber} • ${u.facing} • ${u.status.toUpperCase()}`}
+                            className={`rounded-lg border px-2 py-1.5 text-center ${cls}`}
+                          >
+                            <div className="font-mono text-[11px] font-bold">
+                              {property.propertyType === "villa" ? "Villa" : "Plot"} {u.unitNumber}
+                            </div>
+                            <div className="text-[10px] opacity-80">
+                              {u.facing} • {u.status}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
                 ) : (
                   <div className="rounded-xl border border-slate-200 bg-white p-4">
